@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Objeto Virtual de Aprendizaje - Inteligencia Artificial en EdTech</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        orange: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            200: '#fed7aa',
+                            300: '#fdba74',
+                            400: '#fb923c',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                            800: '#9a3412',
+                            900: '#7c2d12',
+                            950: '#431407',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Animaciones Personalizadas para el Asistente Virtual */
+        @keyframes pulse-ring-orange {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.7);
+            }
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 15px rgba(249, 115, 22, 0);
+            }
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(249, 115, 22, 0);
+            }
+        }
+
+        .pulse-ring-active {
+            animation: pulse-ring-orange 2s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+        }
+
+        /* Estilo del Ecualizador Visual */
+        .eq-bar {
+            width: 4px;
+            background-color: #f97316; /* Naranja */
+            border-radius: 2px;
+            transition: height 0.15s ease-in-out;
+        }
+
+        /* Animación para barras de ecualización */
+        @keyframes eq-dance {
+            0%, 100% { height: 6px; }
+            50% { height: 28px; }
+        }
+
+        .eq-bar-active:nth-child(1) { animation: eq-dance 0.8s ease-in-out infinite 0.1s; }
+        .eq-bar-active:nth-child(2) { animation: eq-dance 0.8s ease-in-out infinite 0.4s; }
+        .eq-bar-active:nth-child(3) { animation: eq-dance 0.8s ease-in-out infinite 0.2s; }
+        .eq-bar-active:nth-child(4) { animation: eq-dance 0.8s ease-in-out infinite 0.6s; }
+        .eq-bar-active:nth-child(5) { animation: eq-dance 0.8s ease-in-out infinite 0.3s; }
+
+        /* Efectos de Revelación Progresiva */
+        .reveal-element {
+            opacity: 0;
+            transform: translateY(15px);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal-element.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans leading-relaxed">
+
+    <!-- "ova-root" para aislamiento de estilos frente a LMS -->
+    <div id="ova-root" class="min-h-screen flex flex-col" style="all: initial; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;">
+        
+        <!-- Header / Menú Superior de Navegación -->
+        <header class="bg-orange-900 text-white shadow-md sticky top-0 z-50 w-full" style="display: block !important;">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <!-- Logo / Identificación -->
+                    <div class="flex items-center space-x-3">
+                        <div class="p-2 bg-orange-700 rounded-lg text-orange-300">
+                            <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                        </div>
+                        <span class="font-bold text-lg tracking-wider text-white">OVA: IA en EdTech</span>
+                    </div>
+
+                    <!-- Menú Desktop -->
+                    <nav class="hidden md:flex space-x-2">
+                        <button onclick="switchSection('inicio')" id="btn-nav-inicio" class="nav-btn px-4 py-2 text-sm font-medium rounded-full border border-white/20 hover:bg-white/10 hover:text-orange-300 transition-all duration-200">
+                            Inicio
+                        </button>
+                        <button onclick="switchSection('teoria')" id="btn-nav-teoria" class="nav-btn px-4 py-2 text-sm font-medium rounded-full border border-white/20 hover:bg-white/10 hover:text-orange-300 transition-all duration-200">
+                            Teoría
+                        </button>
+                        <button onclick="switchSection('mapa')" id="btn-nav-mapa" class="nav-btn px-4 py-2 text-sm font-medium rounded-full border border-white/20 hover:bg-white/10 hover:text-orange-300 transition-all duration-200">
+                            Mapa Conceptual
+                        </button>
+                        <button onclick="switchSection('evaluacion')" id="btn-nav-evaluacion" class="nav-btn px-4 py-2 text-sm font-medium rounded-full border border-white/20 hover:bg-white/10 hover:text-orange-300 transition-all duration-200">
+                            Evaluación
+                        </button>
+                        <button onclick="switchSection('reflexion')" id="btn-nav-reflexion" class="nav-btn px-4 py-2 text-sm font-medium rounded-full border border-white/20 hover:bg-white/10 hover:text-orange-300 transition-all duration-200">
+                            Reflexión
+                        </button>
+                    </nav>
+
+                    <!-- Botón Hamburguesa Móvil -->
+                    <div class="md:hidden flex items-center">
+                        <button onclick="toggleMobileMenu()" class="text-white hover:text-orange-300 focus:outline-none">
+                            <i data-lucide="menu" id="menu-icon" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menú Móvil Desplegable -->
+            <div id="mobile-menu" class="hidden md:hidden bg-orange-950 px-4 pt-2 pb-4 space-y-2 border-t border-orange-800">
+                <button onclick="switchSection('inicio'); toggleMobileMenu()" class="mobile-nav-btn w-full text-left px-4 py-2 text-sm font-medium rounded-lg text-gray-300 hover:bg-orange-800 hover:text-white transition-colors duration-150">
+                    Inicio
+                </button>
+                <button onclick="switchSection('teoria'); toggleMobileMenu()" class="mobile-nav-btn w-full text-left px-4 py-2 text-sm font-medium rounded-lg text-gray-300 hover:bg-orange-800 hover:text-white transition-colors duration-150">
+                    Teoría
+                </button>
+                <button onclick="switchSection('mapa'); toggleMobileMenu()" class="mobile-nav-btn w-full text-left px-4 py-2 text-sm font-medium rounded-lg text-gray-300 hover:bg-orange-800 hover:text-white transition-colors duration-150">
+                    Mapa Conceptual
+                </button>
+                <button onclick="switchSection('evaluacion'); toggleMobileMenu()" class="mobile-nav-btn w-full text-left px-4 py-2 text-sm font-medium rounded-lg text-gray-300 hover:bg-orange-800 hover:text-white transition-colors duration-150">
+                    Evaluación
+                </button>
+                <button onclick="switchSection('reflexion'); toggleMobileMenu()" class="mobile-nav-btn w-full text-left px-4 py-2 text-sm font-medium rounded-lg text-gray-300 hover:bg-orange-800 hover:text-white transition-colors duration-150">
+                    Reflexión
+                </button>
+            </div>
+        </header>
+
+        <!-- Layout de Dos Columnas: Asistente Virtual (Fijo a la izquierda) + Contenido Principal -->
+        <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-8" style="display: flex !important;">
+            
+            <!-- Panel Lateral Izquierdo: Asistente Virtual -->
+            <aside class="w-full lg:w-80 flex-shrink-0" style="display: block !important;">
+                <div class="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sticky top-24 flex flex-col items-center">
+                    <!-- Cabecera del Panel -->
+                    <div class="w-full text-center pb-4 mb-4 border-b border-gray-100">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-850 mb-2">
+                            <span class="w-2 h-2 bg-orange-500 rounded-full mr-2"></span>
+                            Recurso de Apoyo
+                        </span>
+                        <h2 class="text-xl font-bold text-orange-900">Guía IA</h2>
+                        <p class="text-xs text-gray-500 mt-1">Soporte por voz adaptativo</p>
+                    </div>
+
+                    <!-- Avatar del Asistente Virtual con Anillo de Pulso -->
+                    <div class="relative w-32 h-32 mb-4 flex items-center justify-center">
+                        <div id="avatar-ring" class="absolute inset-0 rounded-full transition-all duration-300"></div>
+                        <img src="https://i.ibb.co/4ny1SVQ7/asistente.png" 
+                             alt="Avatar Asistente" 
+                             class="w-28 h-28 rounded-full object-cover border-4 border-white shadow-md z-10"
+                             onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=edtech'">
+                    </div>
+
+                    <!-- Ecualizador Visual debajo del avatar -->
+                    <div class="flex items-end justify-center gap-1.5 h-8 mb-5 w-full">
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                        <div class="eq-bar"></div>
+                    </div>
+
+                    <!-- Panel de Configuración de Voz -->
+                    <div class="w-full space-y-3 mb-6 bg-orange-50/50 p-3 rounded-xl border border-orange-100/50">
+                        <label for="voice-select" class="block text-xs font-semibold text-orange-900 uppercase tracking-wider">
+                            Seleccionar Voz
+                        </label>
+                        <select id="voice-select" class="w-full px-3 py-2 text-xs bg-white border border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                            <!-- Voces cargadas dinámicamente -->
+                        </select>
+                        <div id="speed-indicator" class="text-[10px] text-orange-700 italic text-right mt-1"></div>
+                    </div>
+
+                    <!-- Botonera del Motor de Audio -->
+                    <div class="w-full flex flex-col gap-2">
+                        <button onclick="readAloud('summary')" class="flex items-center justify-center gap-2 px-4 py-2.5 bg-orange-900 hover:bg-orange-800 text-white text-sm font-semibold rounded-xl transition-all duration-200 shadow-md">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-orange-300"></i>
+                            Resumen
+                        </button>
+                        <button onclick="readAloud('full')" class="flex items-center justify-center gap-2 px-4 py-2.5 bg-orange-500 hover:bg-orange-400 text-white text-sm font-semibold rounded-xl transition-all duration-200 shadow-md">
+                            <i data-lucide="book-open" class="w-4 h-4"></i>
+                            Lectura Completa
+                        </button>
+                        <button onclick="stopAloud()" class="flex items-center justify-center gap-2 px-4 py-2.5 bg-red-100 hover:bg-red-200 text-red-700 text-sm font-semibold rounded-xl transition-all duration-200">
+                            <i data-lucide="square" class="w-4 h-4"></i>
+                            Detener
+                        </button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Contenido Principal Dinámico -->
+            <main class="flex-1 bg-gray-50 rounded-2xl shadow-xl border border-gray-100 p-6 md:p-8" style="display: block !important;">
+                
+                <!-- SECCIÓN 1: INICIO -->
+                <section id="section-inicio" class="space-y-6">
+                    <div class="border-b border-gray-200 pb-4">
+                        <h1 class="text-3xl font-extrabold text-orange-900 flex items-center gap-3">
+                            <i data-lucide="home" class="w-8 h-8 text-orange-500"></i>
+                            Introducción al Aprendizaje Adaptativo
+                        </h1>
+                    </div>
+
+                    <!-- Texto Teórico (240 - 260 palabras) -->
+                    <div id="theory-text-inicio" class="text-gray-700 text-justify text-base leading-relaxed space-y-4">
+                        <p>
+                            El ecosistema educativo contemporáneo experimenta una metamorfosis sin precedentes, impulsada por la incorporación de sistemas inteligentes de aprendizaje adaptativo. Tradicionalmente, la enseñanza colectiva adoptaba un enfoque de "talla única", omitiendo las asimetrías cognitivas, los ritmos dispares y los perfiles de asimilación propios de cada estudiante. No obstante, las tecnologías digitales habilitan actualmente una instrucción personalizada que converge dinámicamente con las demandas intelectuales de cada usuario en tiempo real. 
+                        </p>
+                        <p>
+                            Esta disrupción no radica exclusivamente en digitalizar información estática, sino en estructurar entornos virtuales de aprendizaje dinámicos y responsivos. Mediante el análisis continuo de interacciones, tiempos de respuesta y patrones de resolución de problemas, el aprendizaje adaptativo modifica de manera autónoma las secuencias curriculares. El propósito de este enfoque educativo radica en sostener al estudiante en su denominada Zona de Desarrollo Próximo, garantizando que el nivel de exigencia de las actividades coincida exactamente con su capacidad de superación teórica.
+                        </p>
+                        <p>
+                            Al eludir la frustración provocada por tareas hipercomplejas o el desinterés nacido de evaluaciones elementales, se potencia exponencialmente la retención a largo plazo y la autoeficacia. Al redefinir la arquitectura del aula, estas metodologías no reemplazan el factor humano, sino que lo robustecen, proveyendo un mapeo analítico del progreso que permite intervenciones pedagógicas quirúrgicas y contextualizadas. Bienvenidos a esta exploración exhaustiva donde la adaptabilidad, las inteligencias computacionales y el diseño instruccional meticuloso se unen para forjar los nuevos estándares globales de la educación digital contemporánea.
+                        </p>
+                    </div>
+
+                    <!-- Resumen de la Sección para el Asistente Virtual -->
+                    <div id="summary-text-inicio" class="hidden">
+                        Bienvenido al Objeto Virtual de Aprendizaje sobre el Aprendizaje Adaptativo y la Inteligencia Artificial. En esta sección inicial, analizamos cómo la educación está evolucionando de un modelo tradicional uniforme hacia un entorno dinámico y personalizado. Los sistemas inteligentes analizan continuamente el progreso individual para mantener al estudiante en su Zona de Desarrollo Próximo, maximizando la retención y evitando tanto la frustración como el aburrimiento.
+                    </div>
+
+                    <!-- Bloques de Componentes Visuales con Interactividad -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
+                        <!-- Métrica Destacada -->
+                        <div class="bg-white border-l-4 border-orange-500 p-5 rounded-r-xl shadow-sm hover:shadow-md transition-shadow duration-200">
+                            <span class="text-xs font-bold text-orange-600 uppercase tracking-wider">Métrica de Impacto</span>
+                            <div class="text-3xl font-extrabold text-orange-900 mt-1">+40%</div>
+                            <p class="text-xs text-gray-500 mt-2">Incremento en la retención del conocimiento en plataformas adaptativas frente a modelos lineales tradicionales.</p>
+                        </div>
+
+                        <!-- Tarjeta Interactiva con Efecto Reveal -->
+                        <div class="group bg-white p-5 rounded-xl border border-gray-200 shadow-sm hover:border-orange-500 transition-all duration-300 hover:-translate-y-1 cursor-pointer">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="p-2 bg-orange-50 rounded-lg group-hover:bg-orange-100 transition-colors">
+                                    <i data-lucide="target" class="w-5 h-5 text-orange-600"></i>
+                                </div>
+                                <span class="text-xs text-orange-500 font-semibold group-hover:underline">Explorar</span>
+                            </div>
+                            <h3 class="text-sm font-bold text-orange-900">Zona de Desarrollo Próximo</h3>
+                            <p class="text-xs text-gray-500 mt-2 line-clamp-2 group-hover:line-clamp-none transition-all duration-500">
+                                Concepto de Vygotsky llevado a algoritmos: el balance ideal entre la complejidad del reto y las capacidades cognitivas del usuario.
+                            </p>
+                        </div>
+
+                        <!-- Callout de Interés -->
+                        <div class="bg-orange-50 border border-orange-100 p-5 rounded-xl flex gap-3">
+                            <i data-lucide="info" class="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5"></i>
+                            <div>
+                                <h4 class="text-xs font-bold text-orange-900">Nota de Accesibilidad</h4>
+                                <p class="text-xs text-orange-800 mt-1">Nuestra guía por voz se adapta al navegador para brindar lecturas fluidas. Puedes activar "Resumen" para ideas clave.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Revelación Progresiva: Acordeón Interactivo -->
+                    <div class="mt-8 bg-white rounded-xl border border-gray-200 overflow-hidden">
+                        <div class="bg-orange-900 p-4 text-white font-semibold text-sm flex justify-between items-center cursor-pointer" onclick="toggleAccordion('acc-1')">
+                            <span>¿Por qué migrar del modelo lineal a modelos adaptativos?</span>
+                            <i data-lucide="chevron-down" id="acc-1-icon" class="w-4 h-4 transition-transform duration-200"></i>
+                        </div>
+                        <div id="acc-1-content" class="hidden p-4 text-sm text-gray-600 space-y-3 bg-gray-50/50">
+                            <p>El aprendizaje lineal asume erróneamente que todos los estudiantes se asimilan al mismo ritmo, creando brechas de aprendizaje acumulativas. Un sistema adaptativo mitiga esto mediante la ramificación inteligente de contenidos.</p>
+                            <p><strong>Beneficio Clave:</strong> Al identificar debilidades de forma automática, el sistema provee actividades de refuerzo inmediato antes de avanzar a conceptos de mayor complejidad.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN 2: TEORÍA -->
+                <section id="section-teoria" class="hidden space-y-6">
+                    <div class="border-b border-gray-200 pb-4">
+                        <h1 class="text-3xl font-extrabold text-orange-900 flex items-center gap-3">
+                            <i data-lucide="book-open" class="w-8 h-8 text-orange-500"></i>
+                            Fundamentos Técnicos de la IA en la Educación
+                        </h1>
+                    </div>
+
+                    <!-- Texto Teórico (240 - 260 palabras) -->
+                    <div id="theory-text-teoria" class="text-gray-700 text-justify text-base leading-relaxed space-y-4">
+                        <p>
+                            La implementación de la inteligencia artificial en contextos educativos de alta escala descansa sobre tres pilares arquitectónicos esenciales: el modelo de dominio, el modelo de estudiante y el modelo pedagógico. El primero de ellos, el modelo de dominio, opera como un mapa ontológico tridimensional que fragmenta la asignatura en microconceptos interconectados. Cada unidad de información se enlaza mediante dependencias directas de prerrequisito cognitivo, estableciendo qué conocimientos previos son imperativos para abordar satisfactoriamente las siguientes competencias del programa.
+                        </p>
+                        <p>
+                            Por otro lado, el modelo de estudiante funciona como un registro adaptativo dinámico. Este subsistema recopila de forma continua cada interacción ejecutada por el usuario: el tiempo promedio invertido por diapositiva, las respuestas incorrectas, los patrones de error reiterados e incluso las horas de máxima productividad. Mediante análisis predictivos y redes bayesianas de inferencia, el sistema calcula de manera instantánea el nivel estimado de dominio cognitivo del estudiante respecto a cada uno de los microconceptos del curso.
+                        </p>
+                        <p>
+                            Finalmente, el modelo pedagógico actúa como el motor de toma de decisiones. Es el encargado de determinar, de forma autónoma, el contenido específico que debe presentarse a continuación. Si el modelo de estudiante reporta una asimilación precaria sobre una competencia específica, el motor instruccional altera el flujo estándar. In lugar de avanzar, el algoritmo despliega explicaciones complementarias, infografías o ejercicios prácticos alternativos, logrando una remediación hiperpersonalizada. La perfecta orquestación de estos componentes tecnológicos garantiza una experiencia formativa ágil, optimizada y científicamente fundamentada para cada usuario.
+                        </p>
+                    </div>
+
+                    <!-- Resumen de la Sección para el Asistente Virtual -->
+                    <div id="summary-text-teoria" class="hidden">
+                        La inteligencia artificial en la educación se basa en tres pilares: el modelo de dominio, que organiza los contenidos de forma lógica; el modelo de estudiante, que registra el comportamiento y nivel de dominio del alumno en tiempo real; y el modelo pedagógico, que decide la mejor ruta formativa a seguir basándose en los datos anteriores. Esta tríada logra una personalización curricular óptima.
+                    </div>
+
+                    <!-- Revelación Progresiva: Pestañas (Tabs) de Subcontenidos -->
+                    <div class="bg-white rounded-xl border border-gray-200 p-5 mt-6 shadow-sm">
+                        <h3 class="text-sm font-bold text-orange-900 mb-4">Estructura Modular de los Motores Inteligentes</h3>
+                        
+                        <div class="flex border-b border-gray-200 gap-2 mb-4">
+                            <button onclick="switchTab('tab-dom')" id="btn-tab-dom" class="tab-btn px-4 py-2 text-xs font-semibold border-b-2 border-orange-500 text-orange-950">
+                                Modelo de Dominio
+                            </button>
+                            <button onclick="switchTab('tab-est')" id="btn-tab-est" class="tab-btn px-4 py-2 text-xs font-semibold border-b-2 border-transparent text-gray-500 hover:text-orange-700">
+                                Modelo de Estudiante
+                            </button>
+                            <button onclick="switchTab('tab-ped')" id="btn-tab-ped" class="tab-btn px-4 py-2 text-xs font-semibold border-b-2 border-transparent text-gray-500 hover:text-orange-700">
+                                Modelo Pedagógico
+                            </button>
+                        </div>
+
+                        <div id="content-tab-dom" class="tab-content text-xs text-gray-600 space-y-2">
+                            <p class="font-bold text-orange-900 text-sm">El Mapa del Conocimiento</p>
+                            <p>Organiza las materias en un grafo de dependencia estructurado. No se puede acceder al tema B si la plataforma detecta que el tema A (su prerrequisito directo) no ha sido asimilado de forma óptima.</p>
+                        </div>
+                        <div id="content-tab-est" class="tab-content hidden text-xs text-gray-600 space-y-2">
+                            <p class="font-bold text-orange-900 text-sm">El Espejo Cognitivo</p>
+                            <p>Evalúa el progreso de forma matemática. Estima el perfil del estudiante cruzando variables de comportamiento, rendimiento e historial de estudio mediante algoritmos bayesianos.</p>
+                        </div>
+                        <div id="content-tab-ped" class="tab-content hidden text-xs text-gray-600 space-y-2">
+                            <p class="font-bold text-orange-900 text-sm">El Tomador de Decisiones</p>
+                            <p>Funciona como el tutor virtual que selecciona el contenido idóneo (texto, video, ejercicios interactivos) en concordancia con el estado del estudiante y los objetivos del dominio.</p>
+                        </div>
+                    </div>
+
+                    <!-- Lista de Conceptos a Tarjetas con Hover de Revelación -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm transition-all duration-300 hover:border-orange-500 hover:shadow-md group">
+                            <div class="flex gap-4 items-start">
+                                <span class="bg-orange-100 text-orange-900 text-xs font-bold px-2 py-1 rounded">Pilar A</span>
+                                <div>
+                                    <h4 class="text-sm font-bold text-orange-900 group-hover:text-orange-600 transition-colors">Adaptabilidad Algorítmica</h4>
+                                    <p class="text-xs text-gray-500 mt-2">Detección de patrones y personalización dinámica del material de estudio según el perfil exacto del usuario.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm transition-all duration-300 hover:border-orange-500 hover:shadow-md group">
+                            <div class="flex gap-4 items-start">
+                                <span class="bg-orange-100 text-orange-900 text-xs font-bold px-2 py-1 rounded">Pilar B</span>
+                                <div>
+                                    <h4 class="text-sm font-bold text-orange-900 group-hover:text-orange-600 transition-colors">Microlearning Estructurado</h4>
+                                    <p class="text-xs text-gray-500 mt-2">Fragmentación del contenido curricular para permitir remediaciones precisas y ágiles que no saturen al estudiante.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN 3: MAPA CONCEPTUAL -->
+                <section id="section-mapa" class="hidden space-y-6">
+                    <div class="border-b border-gray-200 pb-4">
+                        <h1 class="text-3xl font-extrabold text-orange-900 flex items-center gap-3">
+                            <i data-lucide="network" class="w-8 h-8 text-orange-500"></i>
+                            Estructura Conceptual y Arquitectura del Aprendizaje
+                        </h1>
+                    </div>
+
+                    <!-- Texto Teórico (240 - 260 palabras) -->
+                    <div id="theory-text-mapa" class="text-gray-700 text-justify text-base leading-relaxed space-y-4">
+                        <p>
+                            El entendimiento integral de un modelo adaptativo requiere el estudio riguroso de su topología conceptual. El siguiente mapa interactivo, diseñado bajo una arquitectura de rejilla adaptativa, plasma de forma holística la interrelación de los componentes de la tecnología instruccional inteligente. En la cúspide encontramos el Núcleo del Ecosistema Adaptativo, que representa el espacio de convergencia entre tecnología y pedagogía científica. Este elemento se bifurca directamente en tres ramales de análisis crítico: la Caracterización Continua, la Selección Curricular y el Refuerzo Reactivo.
+                        </p>
+                        <p>
+                            La Caracterización Continua se nutre del flujo masivo de datos capturados durante las sesiones de estudio, permitiendo calibrar el perfil cognitivo del usuario de forma inmediata. A su vez, el ramal de Selección Curricular regula el nivel de dificultad instruccional a través de mecanismos computacionales predefinidos, decidiendo el tipo de material didáctico apropiado para cada itinerario. Finalmente, el Refuerzo Reactivo actúa como el mecanismo de compensación de asimetrías de conocimiento, desencadenando actividades complementarias cuando se identifican brechas formativas latentes.
+                        </p>
+                        <p>
+                            Este mapa permite comprender que los sistemas inteligentes no operan de forma lineal o aislada. Por el contrario, configuran un circuito cerrado de retroalimentación en donde cada acción del usuario modifica las coordenadas del entorno. Al interactuar con los diferentes nodos de la rejilla interactiva, es posible descifrar las dinámicas operativas subyacentes que garantizan una personalización curricular efectiva, adaptada a las complejidades del aprendizaje moderno y orientada al éxito académico sostenible de los estudiantes.
+                        </p>
+                    </div>
+
+                    <!-- Resumen de la Sección para el Asistente Virtual -->
+                    <div id="summary-text-mapa" class="hidden">
+                        En esta sección presentamos el Mapa Conceptual del sistema adaptativo interactivo. Su arquitectura consta de tres ramas esenciales: la Caracterización Continua para el perfilado inmediato del estudiante, la Selección Curricular para graduar el nivel de dificultad, y el Refuerzo Reactivo para mitigar brechas de aprendizaje mediante compensaciones pedagógicas.
+                    </div>
+
+                    <!-- Mapa Conceptual con CSS Grid -->
+                    <div class="mt-8 bg-orange-950 p-6 md:p-8 rounded-2xl text-white shadow-xl">
+                        <h3 class="text-base font-bold text-center text-orange-300 mb-8 uppercase tracking-widest">
+                            Mapa de Flujo de Sistemas Adaptativos
+                        </h3>
+
+                        <!-- Nodo Central Superior -->
+                        <div class="flex justify-center mb-6">
+                            <div class="bg-orange-500 text-orange-950 font-extrabold text-sm px-6 py-3 rounded-xl shadow-lg border-2 border-white/30 text-center max-w-xs transform hover:scale-105 transition-transform cursor-pointer">
+                                NÚCLEO ADAPTATIVO
+                                <span class="block text-[10px] font-normal text-orange-900 mt-1">Convergencia Tecnopedagógica</span>
+                            </div>
+                        </div>
+
+                        <!-- Línea Conectora vertical simple (CSS) -->
+                        <div class="w-1 h-6 bg-orange-800 mx-auto mb-6"></div>
+
+                        <!-- Grid de Nodos de Segundo Nivel -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+                            <!-- Nodo 1 -->
+                            <div class="bg-orange-900 p-4 rounded-xl border border-orange-700 hover:border-orange-400 transition-colors shadow-md">
+                                <div class="bg-orange-800 p-2 rounded-lg text-orange-300 font-bold text-xs mb-2">
+                                    1. Caracterización Continua
+                                </div>
+                                <p class="text-[11px] text-orange-100">Evaluación algorítmica constante y ajuste del nivel de dominio conceptual.</p>
+                                <span class="inline-block mt-3 text-[10px] bg-orange-700 text-orange-200 px-2 py-0.5 rounded">Modelo Estudiante</span>
+                            </div>
+
+                            <!-- Nodo 2 -->
+                            <div class="bg-orange-900 p-4 rounded-xl border border-orange-700 hover:border-orange-400 transition-colors shadow-md">
+                                <div class="bg-orange-800 p-2 rounded-lg text-orange-300 font-bold text-xs mb-2">
+                                    2. Selección Curricular
+                                </div>
+                                <p class="text-[11px] text-orange-100">Cálculo de la ruta instruccional óptima para mantener la zona de desarrollo.</p>
+                                <span class="inline-block mt-3 text-[10px] bg-orange-700 text-orange-200 px-2 py-0.5 rounded">Motor Algorítmico</span>
+                            </div>
+
+                            <!-- Nodo 3 -->
+                            <div class="bg-orange-900 p-4 rounded-xl border border-orange-700 hover:border-orange-400 transition-colors shadow-md">
+                                <div class="bg-orange-800 p-2 rounded-lg text-orange-300 font-bold text-xs mb-2">
+                                    3. Refuerzo Reactivo
+                                </div>
+                                <p class="text-[11px] text-orange-100">Inyección de explicaciones e itinerarios de remediación inmediata.</p>
+                                <span class="inline-block mt-3 text-[10px] bg-orange-700 text-orange-200 px-2 py-0.5 rounded">Soporte Dinámico</span>
+                            </div>
+                        </div>
+
+                        <!-- Pie del Mapa interactivo con revelación -->
+                        <div class="mt-6 text-center text-xs text-orange-400 italic">
+                            Haz clic en la pestaña "Teoría" para profundizar en las bases algorítmicas de estos componentes.
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN 4: EVALUACIÓN -->
+                <section id="section-evaluacion" class="hidden space-y-6">
+                    <div class="border-b border-gray-200 pb-4">
+                        <h1 class="text-3xl font-extrabold text-orange-900 flex items-center gap-3">
+                            <i data-lucide="award" class="w-8 h-8 text-orange-500"></i>
+                            Evaluación Diagnóstica Interactiva
+                        </h1>
+                    </div>
+
+                    <!-- Texto Teórico (240 - 260 palabras) -->
+                    <div id="theory-text-evaluacion" class="text-gray-700 text-justify text-base leading-relaxed space-y-4">
+                        <p>
+                            El proceso evaluativo en las metodologías adaptativas se aleja por completo de la naturaleza punitiva tradicional, transformándose en una herramienta diagnóstica de carácter formativo. En este paradigma, las evaluaciones interactúan dinámicamente con el rendimiento inmediato del usuario, aportando retroalimentación precisa basada de manera estricta en el DOM, lo cual evita perturbaciones en la navegación mediante molestas ventanas emergentes o alerts invasivos. Cada reactivo ha sido formulado para calibrar la retención analítica de los conceptos y pilares explicados previamente.
+                        </p>
+                        <p>
+                            A través de este breve test de autodiagnóstico, podrás contrastar tus niveles de comprensión sobre los pilares arquitectónicos descritos (dominio, estudiante y pedagogía) y los beneficios de sostener un esfuerzo óptimo en los entornos de aprendizaje. Un resultado exitoso denota asimilación conceptual sólida, mientras que las respuestas erróneas son valiosas oportunidades para reiniciar las lecturas sugeridas por nuestro asistente por voz. 
+                        </p>
+                        <p>
+                            Recuerda que en el diseño de experiencias instruccionales modernas, el error no simboliza insuficiencia intelectual, sino un punto de bifurcación curricular que nos indica la imperiosa necesidad de revisar el material didáctico. El aprendizaje adaptativo descansa sobre esta premisa fundamental: el ritmo de aprendizaje es personal, flexible y único. ¡Mucho éxito en la resolución de tus reactivos!
+                        </p>
+                    </div>
+
+                    <!-- Resumen de la Sección para el Asistente Virtual -->
+                    <div id="summary-text-evaluacion" class="hidden">
+                        En esta sección, se presenta una prueba de autodiagnóstico interactiva con tres reactivos específicos. Los reactivos te permitirán evaluar tu nivel de asimilación teórica sobre los pilares de la inteligencia artificial aplicados en la tecnología educativa moderna. Al responder, recibirás retroalimentación instantánea en el panel sin salir de la plataforma.
+                    </div>
+
+                    <!-- Test Interactivo de 3 Preguntas -->
+                    <div class="bg-white p-6 rounded-2xl border border-gray-200 space-y-6 shadow-sm mt-6">
+                        <h3 class="text-sm font-bold text-orange-950 uppercase tracking-wider mb-4 border-b pb-2">Reactivos de Comprobación Cognitiva</h3>
+
+                        <!-- Pregunta 1 -->
+                        <div class="space-y-3">
+                            <p class="text-xs font-bold text-gray-700">1. ¿Qué modelo del sistema inteligente tiene la función de estructurar el mapa de contenidos y dependencias de prerrequisitos?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <button onclick="checkAnswer(1, 'a')" id="btn-1-a" class="option-btn text-left p-3 text-xs border border-gray-200 hover:border-orange-500 rounded-xl transition-all duration-200 bg-gray-50/50">
+                                    a) El modelo pedagógico
+                                </button>
+                                <button onclick="checkAnswer(1, 'b')" id="btn-1-b" class="option-btn text-left p-3 text-xs border border-gray-200 hover:border-orange-500 rounded-xl transition-all duration-200 bg-gray-50/50">
+                                    b) El modelo de dominio
+                                </button>
+                                <button onclick="checkAnswer(1, 'c')" id="btn-1-c" class="option-btn text-left p-3 text-xs border border-gray-200 hover:border-orange-500 rounded-xl transition-all duration-200 bg-gray-50/50">
+                                    c) El modelo de estudiante
+                                </button>
+                            </div>
+                            <div id="fb-1" class="hidden text-xs p-3 rounded-lg mt-2"></div>
+                        </div>
+
+                        <!-- Pregunta 2 -->
+                        <div class="space-y-3 pt-4 border-t border-gray-100">
+                            <p class="text-xs font-bold text-gray-700">2. ¿Cuál es el beneficio de mantener al estudiante en la "Zona de Desarrollo Próximo" mediante algoritmos?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <button onclick="checkAnswer(2, 'a')" id="btn-2-a" class="option-btn text-left p-3 text-xs border border-gray-200 hover:border-orange-500 rounded-xl transition-all duration-200 bg-gray-50/50">
+                                    a) Maximizar retención y evitar frustración o desinterés
+                                </button>
+                                <button onclick="checkAnswer(2, 'b')" id="btn-2-b" class="option-btn text-left p-3 text-xs border border-gray-200 hover:border-orange-500 rounded-xl transition-all duration-200 bg-gray-50/50">
+                                    b) Disminuir las horas necesarias de uso de servidores
+                                </button>
+                                <button onclick="checkAnswer(2, 'c')" id="btn-2-c" class="option-btn text-left p-3 text-xs border border-gray-200 hover:border-orange-500 rounded-xl transition-all duration-200 bg-gray-50/50">
+                                    c) Reemplazar totalmente el rol del docente humano
+                                </button>
+                            </div>
+                            <div id="fb-2" class="hidden text-xs p-3 rounded-lg mt-2"></div>
+                        </div>
+
+                        <!-- Pregunta 3 -->
+                        <div class="space-y-3 pt-4 border-t border-gray-100">
+                            <p class="text-xs font-bold text-gray-700">3. ¿Qué componente evalúa dinámicamente el rendimiento y los patrones de error para construir el perfil cognitivo del usuario?</p>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <button onclick="checkAnswer(3, 'a')" id="btn-3-a" class="option-btn text-left p-3 text-xs border border-gray-200 hover:border-orange-500 rounded-xl transition-all duration-200 bg-gray-50/50">
+                                    a) El modelo pedagógico
+                                </button>
+                                <button onclick="checkAnswer(3, 'b')" id="btn-3-b" class="option-btn text-left p-3 text-xs border border-gray-200 hover:border-orange-500 rounded-xl transition-all duration-200 bg-gray-50/50">
+                                    b) Las redes lineales simples
+                                </button>
+                                <button onclick="checkAnswer(3, 'c')" id="btn-3-c" class="option-btn text-left p-3 text-xs border border-gray-200 hover:border-orange-500 rounded-xl transition-all duration-200 bg-gray-50/50">
+                                    c) El modelo de estudiante
+                                </button>
+                            </div>
+                            <div id="fb-3" class="hidden text-xs p-3 rounded-lg mt-2"></div>
+                        </div>
+
+                        <!-- Marcador / Progreso del Test -->
+                        <div class="pt-4 border-t border-gray-200 flex justify-between items-center text-xs font-semibold text-orange-900">
+                            <span>Evaluación Diagnóstica</span>
+                            <span id="score-text">Progreso: 0 / 3 contestadas</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECCIÓN 5: REFLEXIÓN -->
+                <section id="section-reflexion" class="hidden space-y-6">
+                    <div class="border-b border-gray-200 pb-4">
+                        <h1 class="text-3xl font-extrabold text-orange-900 flex items-center gap-3">
+                            <i data-lucide="shield-check" class="w-8 h-8 text-orange-500"></i>
+                            Conclusiones Éticas y Desafíos Prácticos
+                        </h1>
+                    </div>
+
+                    <!-- Texto Teórico (240 - 260 palabras) -->
+                    <div id="theory-text-reflexion" class="text-gray-700 text-justify text-base leading-relaxed space-y-4">
+                        <p>
+                            La inminente integración de la inteligencia artificial y el aprendizaje adaptativo en los sistemas de formación plantea agudos dilemas de orden ético y operativo. Un factor crítico reside en el resguardo absoluto de la privacidad de los datos escolares recopilados. Toda plataforma que analice exhaustivamente comportamientos estudiantiles, latencias cognitivas e historiales debe regirse bajo férreos estándares normativos de ciberseguridad, impidiendo la comercialización o uso indebido de los patrones del estudiantado.
+                        </p>
+                        <p>
+                            Asimismo, resulta imperativo vigilar los sesgos implícitos en los algoritmos de predicción. Si las bases de entrenamiento provienen de entornos socioeducativos privilegiados, los sistemas adaptativos podrían predecir de forma errónea la deserción o el desempeño de minorías o comunidades marginadas, amplificando asimetrías sociales preexistentes en lugar de mitigarlas. Por consiguiente, se promueve un diseño instruccional inclusivo que asuma la diversidad cultural y el andamiaje progresivo como ejes fundamentales del proceso.
+                        </p>
+                        <p>
+                            En conclusión, las herramientas inteligentes no operan bajo el propósito de desterrar la irremplazable labor de la planta docente. Por el contrario, su objetivo estratégico radica en erradicar la monotonía administrativa y simplificar el análisis del progreso estudiantil. De esta forma, se transfiere a los educadores información sintetizada y valiosa para realizar tutorías altamente empáticas y personalizadas. Es en la intersección perfecta entre la calidez humana, la empatía del maestro y el rigor de los motores computacionales adaptativos donde reside el verdadero porvenir democrático, integrador e inteligente de la educación globalizada.
+                        </p>
+                    </div>
+
+                    <!-- Resumen de la Sección para el Asistente Virtual -->
+                    <div id="summary-text-reflexion" class="hidden">
+                        La IA educativa exige el tratamiento ético de los datos, la mitigación de sesgos algorítmicos para proteger la diversidad, y una colaboración estrecha con el docente. El fin último de estos motores es liberar a los educadores de cargas rutinarias y ofrecerles diagnósticos precisos que potencien la tutoría humana.
+                    </div>
+
+                    <!-- Cuadrícula de Tarjetas Interactivas con Hover "Reveal" -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6">
+                        <!-- Tarjeta 1 -->
+                        <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm transition-all duration-300 hover:border-orange-500 hover:-translate-y-1 hover:shadow-md group">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="p-2.5 bg-orange-50 rounded-xl text-orange-600 group-hover:bg-orange-100 transition-colors">
+                                    <i data-lucide="lock" class="w-5 h-5"></i>
+                                </div>
+                                <h4 class="font-bold text-orange-900 text-sm">Privacidad por Diseño</h4>
+                            </div>
+                            <p class="text-xs text-gray-500 leading-relaxed">
+                                Los registros comportamentales de los estudiantes deben ser blindados éticamente frente a fines comerciales o de perfilamiento ajenos a la academia.
+                            </p>
+                        </div>
+
+                        <!-- Tarjeta 2 -->
+                        <div class="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm transition-all duration-300 hover:border-orange-500 hover:-translate-y-1 hover:shadow-md group">
+                            <div class="flex items-center gap-3 mb-3">
+                                <div class="p-2.5 bg-orange-50 rounded-xl text-orange-600 group-hover:bg-orange-100 transition-colors">
+                                    <i data-lucide="scale" class="w-5 h-5"></i>
+                                </div>
+                                <h4 class="font-bold text-orange-900 text-sm">Mitigación de Sesgos</h4>
+                            </div>
+                            <p class="text-xs text-gray-500 leading-relaxed">
+                                Evitar que los modelos de predicción estigmaticen a minorías o asuman patrones homogéneos de aprendizaje basados en contextos ajenos.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+
+        <!-- Footer / Pie de Página del OVA -->
+        <footer class="bg-orange-950 text-orange-400 text-center py-6 border-t border-orange-900 mt-auto text-xs" style="display: block !important;">
+            <div class="max-w-7xl mx-auto px-4">
+                <p>© 2026 Objeto Virtual de Aprendizaje de Próxima Generación. Desarrollado bajo estándares instruccionales avanzados.</p>
+                <p class="mt-1 text-orange-600">Este OVA es autónomo y compatible con cualquier LMS (SCORM / HTML nativo).</p>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Script de Funcionalidad JavaScript -->
+    <script>
+        // Variables del Estado del OVA
+        let currentSection = 'inicio';
+        let synth = window.speechSynthesis;
+        let speechUtterance = null;
+        let isSpeaking = false;
+        let voicesList = [];
+        let answersState = { 1: null, 2: null, 3: null };
+
+        // Respuestas Correctas
+        const correctAnswers = {
+            1: 'b',
+            2: 'a',
+            3: 'c'
+        };
+
+        const feedbacks = {
+            1: {
+                correct: '¡Excelente! El modelo de dominio actúa como un mapa ontológico de la materia con sus dependencias y prerrequisitos.',
+                incorrect: 'Incorrecto. Recuerda que el modelo de dominio organiza la malla o el mapa estructurado del conocimiento.'
+            },
+            2: {
+                correct: '¡Excelente decisión! La Zona de Desarrollo Próximo mantiene un balance para evitar aburrimiento y frustración.',
+                incorrect: 'Incorrecto. El balance cognitivo busca precisamente evitar la frustración y la apatía del estudiante.'
+            },
+            3: {
+                correct: '¡Correcto! El modelo de estudiante procesa la información de interacción del usuario para calibrar el perfil cognitivo.',
+                incorrect: 'Incorrecto. Es el modelo de estudiante el que genera la caracterización del progreso a nivel computacional.'
+            }
+        };
+
+        // Al Cargar el DOM
+        window.addEventListener('DOMContentLoaded', () => {
+            // Inicializar Lucide Icons
+            lucide.createIcons();
+            
+            // Forzar navegación inicial
+            switchSection('inicio');
+            
+            // Inicializar el cargador de Voces (TTS)
+            loadVoices();
+            if (speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = loadVoices;
+            }
+
+            // Activar efectos de Revelación Progresiva en scroll / carga
+            setTimeout(() => {
+                applyRevealEffect();
+            }, 100);
+        });
+
+        // 1. Navegación entre Secciones
+        function switchSection(sectionId) {
+            // Detener lectura activa al cambiar sección
+            stopAloud();
+
+            // Ocultar todas las secciones
+            document.querySelectorAll('main > section').forEach(section => {
+                section.classList.add('hidden');
+            });
+
+            // Mostrar la sección correspondiente
+            const activeSection = document.getElementById(`section-${sectionId}`);
+            if (activeSection) {
+                activeSection.classList.remove('hidden');
+                currentSection = sectionId;
+            }
+
+            // Actualizar Estilos en Menú de Escritorio (Alto Contraste)
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                // Estilo botón normal (Orange oscuro con borde traslúcido)
+                btn.className = "nav-btn px-4 py-2 text-sm font-medium rounded-full border border-white/20 hover:bg-white/10 hover:text-orange-300 transition-all duration-200 text-white";
+            });
+
+            const activeBtn = document.getElementById(`btn-nav-${sectionId}`);
+            if (activeBtn) {
+                // Estado Activo (Contraste Total: Blanco sólido, texto en naranja oscuro)
+                activeBtn.className = "nav-btn px-4 py-2 text-sm font-bold rounded-full border border-white bg-white text-orange-900 transition-all duration-200 shadow-md";
+            }
+
+            // Aplicar efectos de Revelación Progresiva
+            applyRevealEffect();
+        }
+
+        // 2. Control Menú Móvil
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // 3. Motor Text-to-Speech (TTS) Avanzado
+        function loadVoices() {
+            if (!synth) return;
+            
+            // Obtener voces del sistema
+            let allVoices = synth.getVoices();
+            
+            // Filtrar solo voces en Español (es)
+            let spanishVoices = allVoices.filter(voice => voice.lang.toLowerCase().startsWith('es'));
+            
+            // Prioridad: Google primero
+            spanishVoices.sort((a, b) => {
+                const aGoogle = a.name.toLowerCase().includes('google');
+                const bGoogle = b.name.toLowerCase().includes('google');
+                if (aGoogle && !bGoogle) return -1;
+                if (!aGoogle && bGoogle) return 1;
+                return 0;
+            });
+
+            // Selector: Mostrar solamente las 2 primeras para limpiar la UI
+            voicesList = spanishVoices.slice(0, 2);
+
+            const voiceSelect = document.getElementById('voice-select');
+            voiceSelect.innerHTML = '';
+
+            if (voicesList.length === 0) {
+                const option = document.createElement('option');
+                option.text = 'TTS No Disponible / Sin Voz ES';
+                voiceSelect.appendChild(option);
+                return;
+            }
+
+            voicesList.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.text = `${voice.name} (${voice.lang})`;
+                voiceSelect.appendChild(option);
+            });
+
+            // Actualizar indicador de velocidad condicional
+            updateSpeedIndicator();
+            voiceSelect.addEventListener('change', updateSpeedIndicator);
+        }
+
+        function updateSpeedIndicator() {
+            const voiceSelect = document.getElementById('voice-select');
+            const speedIndicator = document.getElementById('speed-indicator');
+            if (voicesList.length === 0) return;
+
+            const selectedVoice = voicesList[voiceSelect.value];
+            if (selectedVoice && selectedVoice.lang === 'es-US') {
+                speedIndicator.textContent = "Velocidad: 1.2x (Fuerza es-US)";
+            } else {
+                speedIndicator.textContent = "Velocidad: 1.0x (Estándar)";
+            }
+        }
+
+        function readAloud(mode) {
+            // Parar cualquier lectura previa
+            stopAloud();
+
+            let textToRead = '';
+            if (mode === 'summary') {
+                // Obtener texto del resumen de la sección actual
+                const element = document.getElementById(`summary-text-${currentSection}`);
+                textToRead = element ? element.textContent.trim() : '';
+            } else {
+                // Obtener texto completo de la teoría de la sección actual
+                const element = document.getElementById(`theory-text-${currentSection}`);
+                textToRead = element ? element.innerText.trim() : '';
+            }
+
+            if (!textToRead) return;
+
+            // Instanciar Utterance
+            speechUtterance = new SpeechSynthesisUtterance(textToRead);
+
+            // Seleccionar voz configurada
+            const voiceSelect = document.getElementById('voice-select');
+            if (voicesList.length > 0) {
+                const activeVoice = voicesList[voiceSelect.value];
+                speechUtterance.voice = activeVoice;
+
+                // Velocidad Condicional (rate)
+                if (activeVoice.lang === 'es-US') {
+                    speechUtterance.rate = 1.2;
+                } else {
+                    speechUtterance.rate = 1.0;
+                }
+            }
+
+            // Control de Estado y Feedback Visual al Empezar
+            speechUtterance.onstart = () => {
+                isSpeaking = true;
+                toggleVisualFeedback(true);
+            };
+
+            // Control de Estado al Terminar u Ocurrir un Error
+            speechUtterance.onend = () => {
+                isSpeaking = false;
+                toggleVisualFeedback(false);
+            };
+
+            speechUtterance.onerror = () => {
+                isSpeaking = false;
+                toggleVisualFeedback(false);
+            };
+
+            // Ejecutar Lectura
+            synth.speak(speechUtterance);
+        }
+
+        function stopAloud() {
+            if (synth) {
+                synth.cancel();
+            }
+            isSpeaking = false;
+            toggleVisualFeedback(false);
+        }
+
+        // Feedback visual del avatar (Anillo de Ondas Naranjas + Ecualizador)
+        function toggleVisualFeedback(active) {
+            const avatarRing = document.getElementById('avatar-ring');
+            const eqBars = document.querySelectorAll('.eq-bar');
+
+            if (active) {
+                avatarRing.classList.add('pulse-ring-active');
+                eqBars.forEach(bar => {
+                    bar.classList.add('eq-bar-active');
+                });
+            } else {
+                avatarRing.classList.remove('pulse-ring-active');
+                eqBars.forEach(bar => {
+                    bar.classList.remove('eq-bar-active');
+                    bar.style.height = '6px'; // Volver a reposo
+                });
+            }
+        }
+
+        // 4. Evaluación Diagnóstica Interactiva
+        function checkAnswer(questionNum, option) {
+            // Si ya contestó correctamente, bloquear cambios para evitar trampas
+            if (answersState[questionNum] === 'correct') return;
+
+            const isCorrect = correctAnswers[questionNum] === option;
+            const feedbackContainer = document.getElementById(`fb-${questionNum}`);
+            
+            // Actualizar estado de respuesta
+            answersState[questionNum] = isCorrect ? 'correct' : 'incorrect';
+
+            // Deshabilitar estilos previos de botones de opciones para esta pregunta
+            const options = ['a', 'b', 'c'];
+            options.forEach(opt => {
+                const btn = document.getElementById(`btn-${questionNum}-${opt}`);
+                btn.className = "option-btn text-left p-3 text-xs border border-gray-200 rounded-xl transition-all duration-200 bg-gray-50/50 text-gray-700";
+            });
+
+            // Resaltar opción seleccionada
+            const selectedBtn = document.getElementById(`btn-${questionNum}-${option}`);
+            if (isCorrect) {
+                selectedBtn.className = "option-btn text-left p-3 text-xs border-2 border-green-500 bg-green-50 text-green-900 rounded-xl font-bold transition-all duration-200 shadow-sm";
+                feedbackContainer.className = "text-xs p-3 rounded-lg mt-2 bg-green-100 text-green-900 font-medium block";
+                feedbackContainer.textContent = feedbacks[questionNum].correct;
+            } else {
+                selectedBtn.className = "option-btn text-left p-3 text-xs border-2 border-red-500 bg-red-50 text-red-900 rounded-xl font-semibold transition-all duration-200 shadow-sm";
+                feedbackContainer.className = "text-xs p-3 rounded-lg mt-2 bg-red-100 text-red-900 font-medium block";
+                feedbackContainer.textContent = feedbacks[questionNum].incorrect;
+            }
+
+            updateScore();
+        }
+
+        function updateScore() {
+            let answeredCount = 0;
+            let correctCount = 0;
+
+            for (let q in answersState) {
+                if (answersState[q] !== null) answeredCount++;
+                if (answersState[q] === 'correct') correctCount++;
+            }
+
+            const scoreText = document.getElementById('score-text');
+            scoreText.textContent = `Aciertos: ${correctCount} / 3 | Contestadas: ${answeredCount} / 3`;
+        }
+
+        // 5. Componentes Interactivos Adicionales (Acordeón, Tabs, Revelación Progresiva)
+        function toggleAccordion(id) {
+            const content = document.getElementById(`${id}-content`);
+            const icon = document.getElementById(`${id}-icon`);
+            
+            content.classList.toggle('hidden');
+            if (content.classList.contains('hidden')) {
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                icon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        // Manejo interactivo de pestañas (Tabs)
+        function switchTab(tabId) {
+            // Ocultar todos los contenidos de pestañas
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            // Restaurar estilos de botones
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-4 py-2 text-xs font-semibold border-b-2 border-transparent text-gray-500 hover:text-orange-700";
+            });
+
+            // Mostrar contenido activo
+            const activeContentId = tabId.replace('btn-', 'content-');
+            document.getElementById(activeContentId).classList.remove('hidden');
+
+            // Resaltar botón activo
+            document.getElementById(tabId).className = "tab-btn px-4 py-2 text-xs font-bold border-b-2 border-orange-500 text-orange-950";
+        }
+
+        function applyRevealEffect() {
+            // Obtener todos los contenedores de la sección activa
+            const activeSec = document.getElementById(`section-${currentSection}`);
+            if (!activeSec) return;
+
+            // Seleccionar elementos clave a revelar progresivamente
+            const elementsToReveal = activeSec.querySelectorAll('p, .grid, .bg-white, .bg-orange-950');
+            
+            elementsToReveal.forEach((el, index) => {
+                el.classList.add('reveal-element');
+                // Quitar clase activa para reiniciar efecto
+                el.classList.remove('active');
+                
+                // Retraso progresivo (stagger effect)
+                setTimeout(() => {
+                    el.classList.add('active');
+                }, index * 100);
+            });
+        }
+    </script>
+</body>
+</html>
